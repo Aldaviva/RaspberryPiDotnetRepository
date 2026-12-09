@@ -90,14 +90,7 @@ public class PackageGeneratorImpl(IOptions<Options> options, StatisticsService s
                         generatedPackage.installationSize += 4096;
                     }
 
-                    if (sourcePath is "dotnet" or "dnx") {
-                        string symlinkTarget = $"../share/dotnet/{sourcePath}";
-                        await dataArchiveWriter.WriteEntryAsync(new GnuTarEntry(TarEntryType.SymbolicLink, $"./usr/bin/{sourcePath}") {
-                            LinkName         = symlinkTarget,
-                            ModificationTime = entry.ModificationTime
-                        });
-                        generatedPackage.installationSize += symlinkTarget.Length;
-                    } else if (entry is { EntryType: TarEntryType.SymbolicLink, LinkName: {} symlinkTarget }) {
+                    if (entry is { EntryType: TarEntryType.SymbolicLink, LinkName: {} symlinkTarget }) {
                         // Upstream SDK tarball contained a symlink for deduplication purposes, so preserve that link
                         await dataArchiveWriter.WriteEntryAsync(new GnuTarEntry(TarEntryType.SymbolicLink, destinationPath) {
                             LinkName         = symlinkTarget,
@@ -112,6 +105,15 @@ public class PackageGeneratorImpl(IOptions<Options> options, StatisticsService s
                             ModificationTime = entry.ModificationTime
                         });
                         generatedPackage.installationSize += entry.Length;
+
+                        if (sourcePath is "dotnet" or "dnx") {
+                            string symlinkTarget2 = $"../share/dotnet/{sourcePath}";
+                            await dataArchiveWriter.WriteEntryAsync(new GnuTarEntry(TarEntryType.SymbolicLink, $"./usr/bin/{sourcePath}") {
+                                LinkName         = symlinkTarget2,
+                                ModificationTime = entry.ModificationTime
+                            });
+                            generatedPackage.installationSize += symlinkTarget2.Length;
+                        }
                     }
                 }
             }
